@@ -40,7 +40,7 @@ jobs:
           command -v ffprobe
           ffprobe -version | head -1
       - name: The action against a local mock endpoint
-        run: node test/self-test.js
+        run: node ci/self-test.js
 
   # A real call, only when the repository secret NEXROUTE_API_KEY is set; skipped otherwise.
   live:
@@ -64,7 +64,7 @@ jobs:
             echo "NEXROUTE_API_KEY is not set: the live call is skipped."
             exit 0
           fi
-          node -e "require('./test/self-test-wav.js')"
+          node -e "require('./ci/make-wav.js')"
           mkdir -p "$RUNNER_TEMP/out" && : > "$RUNNER_TEMP/out/output.txt"
           INPUT_AUDIO="audio/*.wav"           INPUT_MODEL="whisper-large-v3-turbo"           INPUT_API_KEY="$NEXROUTE_API_KEY"           INPUT_OUTPUT_DIR="transcripts"           GITHUB_WORKSPACE="$PWD" GITHUB_OUTPUT="$RUNNER_TEMP/out/output.txt"           node index.js
           test -s transcripts/silence-2s.json
