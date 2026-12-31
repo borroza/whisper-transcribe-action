@@ -108,9 +108,11 @@ cost.
   hour**.
 - `whisper`: $0.00018 per minute of audio, about **$0.0108 per hour**.
 - The action prints an **estimate** per file. It reads the duration with
-  `ffprobe` when the runner has it (the `ubuntu-latest` image does), else from
-  the WAV header, else from the byte size assuming 128 kbit/s; the last one is
-  marked "size estimate" in the table. The invoice is the endpoint's.
+  `ffprobe` when the runner has it, else from the WAV header, else from the byte
+  size assuming 128 kbit/s; the last one is marked "size estimate" in the
+  table. The invoice is the endpoint's. `ubuntu-latest` ships no `ffprobe`: add
+  `sudo apt-get install -y --no-install-recommends ffmpeg` before the action to
+  get exact durations; without it, WAV files are still measured from the header.
 - **The free tier does not cover transcription.** NexRoute has a permanent
   free tier, but only for chat and embeddings: `granite-4.0-h-micro` and
   `bge-base-en-v1.5`, 10,000 tokens and 20 requests a day by e-mail sign-up,
@@ -144,8 +146,11 @@ commands. The `node:test` suite covers the file protocol.
 
 ```bash
 node --check index.js
-node --test
+node --test test/
 ```
+
+`node ci/self-test.js` runs the action the way a runner does (needs `ffprobe` on
+the `PATH`; see CI).
 
 The suite starts a local HTTP mock of `/audio/transcriptions` (success in
 `json`, `text` and `srt`, `429` with `Retry-After` then success, `402`, `413`),

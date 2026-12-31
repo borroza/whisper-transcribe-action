@@ -20,10 +20,11 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
       - run: node --check index.js
-      - run: node --test
+      - run: node --test test/
 
   # The action as a runner runs it: node index.js with the INPUT_* variables, on
-  # real WAV files, through ffprobe and a local mock of the endpoint.
+  # real WAV files, through ffprobe and a local mock of the endpoint. The runner image
+  # carries no ffprobe, so the job installs ffmpeg first.
   self-test:
     runs-on: ubuntu-latest
     steps:
