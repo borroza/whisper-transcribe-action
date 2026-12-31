@@ -176,11 +176,16 @@ function readWavDurationSeconds(buffer, file) {
   return dataSize / byteRate;
 }
 
-function readDurationWithFfprobe(file) {
+// `probeCommand` is the ffprobe invocation without the file argument; a test puts a
+// script of its own there.
+const FFPROBE_COMMAND = ['ffprobe'];
+
+function readDurationWithFfprobe(file, probeCommand = FFPROBE_COMMAND) {
   try {
+    const [binary, ...flags] = probeCommand;
     const out = execFileSync(
-      'ffprobe',
-      ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', file],
+      binary,
+      [...flags, '-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', file],
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 },
     ).trim();
     const value = Number.parseFloat(out.split(/[,\s]/)[0]);
@@ -192,9 +197,9 @@ function readDurationWithFfprobe(file) {
 
 // Returns { seconds, source } where source is 'ffprobe', 'wav header' or
 // 'size estimate'.
-function estimateDurationSeconds(file, { useFfprobe = true } = {}) {
+function estimateDurationSeconds(file, { useFfprobe = true, probeCommand } = {}) {
   if (useFfprobe) {
-    const probed = readDurationWithFfprobe(file);
+    const probed = readDurationWithFfprobe(file, probeCommand || FFPROBE_COMMAND);
     if (probed !== null) return { seconds: probed, source: 'ffprobe' };
   }
   const fd = fs.openSync(file, 'r');
@@ -523,6 +528,7 @@ module.exports = {
   resolveAudioFiles,
   validatePattern,
   estimateDurationSeconds,
+  readDurationWithFfprobe,
   readWavDurationSeconds,
   billedSeconds,
   estimateCostUsd,

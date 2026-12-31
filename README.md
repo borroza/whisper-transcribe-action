@@ -151,7 +151,10 @@ The suite starts a local HTTP mock of `/audio/transcriptions` (success in
 `json`, `text` and `srt`, `429` with `Retry-After` then success, `402`, `413`),
 checks the glob resolver, the multipart body, the cost estimate maths and the
 output files on a generated WAV. It never calls a live endpoint, so no key is
-needed. CI runs the same commands on Node 20 and 22.
+needed. CI runs the same commands on Node 20 and 22, then `node test/self-test.js` on `ubuntu-latest`:
+the action as a runner starts it, on real WAV files, with the duration read by `ffprobe`,
+against a local mock of the endpoint. A third job makes one real call to NexRoute only when the
+repository secret `NEXROUTE_API_KEY` is set; otherwise it is skipped.
 
 ## License
 

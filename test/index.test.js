@@ -187,6 +187,69 @@ test('duration: WAV header, byte-size estimate, billed minimum', () => {
   }
 });
 
+// --- ffprobe ----------------------------------------------------------------
+
+// A stand-in for ffprobe: prints the number that follows "duration-" in the file
+// name, or fails when the name says "fails".
+function fakeFfprobe(root, mode) {
+  const script = path.join(root, `ffprobe-${mode}.js`);
+  const lines = [
+    "'use strict';",
+    'const file = process.argv[process.argv.length - 1];',
+    "const NL = String.fromCharCode(10);",
+    "if (/fails/.test(file)) { process.stderr.write('boom'); process.exit(1); }",
+    "if (/garbage/.test(file)) { process.stdout.write('N/A' + NL); process.exit(0); }",
+    "const m = /duration-([0-9]+(?:[.][0-9]+)?)/.exec(file);",
+    "process.stdout.write((m ? m[1] : '0') + NL);",
+  ];
+  fs.writeFileSync(script, lines.join(String.fromCharCode(10)) + String.fromCharCode(10));
+  return [process.execPath, script];
+}
+
+
+
+test('ffprobe: its duration wins over the WAV header, and is labelled as its source', () => {
+  const root = makeTempDir('ffprobe');
+  try {
+    // The header says 5 s; ffprobe is told 42.5 s: the probe is the authority.
+    const wav = path.join(root, 'clip-duration-42.5.wav');
+    makeWav(wav, 5);
+    const probeCommand = fakeFfprobe(root, 'ok');
+    const probed = action.estimateDurationSeconds(wav, { probeCommand });
+    assert.equal(probed.seconds, 42.5);
+    assert.equal(probed.source, 'ffprobe');
+    assert.equal(action.readDurationWithFfprobe(wav, probeCommand), 42.5);
+    // The cost follows the probed duration, not the header.
+    assert.equal(action.billedSeconds(probed.seconds), 43);
+    assert.equal(action.estimateCostUsd('whisper-large-v3-turbo', probed.seconds), (43 / 60) * 0.000079);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('ffprobe: a failing probe, a non-numeric answer or a missing binary fall back to the header', () => {
+  const root = makeTempDir('ffprobe-fallback');
+  try {
+    const wav = path.join(root, 'fails.wav');
+    makeWav(wav, 7);
+    assert.deepEqual(action.estimateDurationSeconds(wav, { probeCommand: fakeFfprobe(root, 'fails') }), {
+      seconds: 7,
+      source: 'wav header',
+    });
+    const garbage = path.join(root, 'garbage.wav');
+    makeWav(garbage, 8);
+    assert.equal(action.estimateDurationSeconds(garbage, { probeCommand: fakeFfprobe(root, 'garbage') }).source, 'wav header');
+    const missing = path.join(root, 'duration-1.wav');
+    makeWav(missing, 9);
+    assert.equal(
+      action.estimateDurationSeconds(missing, { probeCommand: [path.join(root, 'no-such-ffprobe')] }).source,
+      'wav header',
+    );
+  } finally {
+    cleanup(root);
+  }
+});
+
 // --- Multipart and headers --------------------------------------------------
 
 test('multipart body has the field names and the file part', () => {

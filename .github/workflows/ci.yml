@@ -6,6 +6,7 @@ permissions:
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 jobs:
   test:
@@ -20,3 +21,51 @@ jobs:
           node-version: ${{ matrix.node-version }}
       - run: node --check index.js
       - run: node --test
+
+  # The action as a runner runs it: node index.js with the INPUT_* variables, on
+  # real WAV files, through ffprobe and a local mock of the endpoint.
+  self-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+      - name: ffprobe
+        run: |
+          if ! command -v ffprobe >/dev/null 2>&1; then
+            sudo apt-get update -q
+            sudo apt-get install -y -q --no-install-recommends ffmpeg
+          fi
+          command -v ffprobe
+          ffprobe -version | head -1
+      - name: The action against a local mock endpoint
+        run: node test/self-test.js
+
+  # A real call, only when the repository secret NEXROUTE_API_KEY is set; skipped otherwise.
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+      - name: ffprobe
+        run: |
+          if ! command -v ffprobe >/dev/null 2>&1; then
+            sudo apt-get update -q
+            sudo apt-get install -y -q --no-install-recommends ffmpeg
+          fi
+      - name: A real transcription
+        env:
+          NEXROUTE_API_KEY: ${{ secrets.NEXROUTE_API_KEY }}
+        run: |
+          if [ -z "$NEXROUTE_API_KEY" ]; then
+            echo "NEXROUTE_API_KEY is not set: the live call is skipped."
+            exit 0
+          fi
+          node -e "require('./test/self-test-wav.js')"
+          mkdir -p "$RUNNER_TEMP/out" && : > "$RUNNER_TEMP/out/output.txt"
+          INPUT_AUDIO="audio/*.wav"           INPUT_MODEL="whisper-large-v3-turbo"           INPUT_API_KEY="$NEXROUTE_API_KEY"           INPUT_OUTPUT_DIR="transcripts"           GITHUB_WORKSPACE="$PWD" GITHUB_OUTPUT="$RUNNER_TEMP/out/output.txt"           node index.js
+          test -s transcripts/silence-2s.json
+          echo "live call: transcript file written"
