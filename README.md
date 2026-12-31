@@ -146,7 +146,7 @@ commands. The `node:test` suite covers the file protocol.
 
 ```bash
 node --check index.js
-node --test test/
+node --test test/index.test.js
 ```
 
 `node ci/self-test.js` runs the action the way a runner does (needs `ffprobe` on
