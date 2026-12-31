@@ -1,0 +1,67 @@
+name: 'Whisper Transcribe'
+description: >-
+  Transcribes audio files through any OpenAI-compatible /v1/audio/transcriptions
+  endpoint. Writes one transcript per input file, logs an estimated cost and
+  exposes the transcripts as outputs.
+author: 'borroza'
+
+branding:
+  icon: 'mic'
+  color: 'blue'
+
+inputs:
+  audio:
+    description: >-
+      Audio file path or glob, relative to the repository root
+      (for example `audio/*.mp3` or `recordings/**/*.wav`).
+    required: true
+  model:
+    description: Transcription model id.
+    required: false
+    default: 'whisper-large-v3-turbo'
+  base-url:
+    description: >-
+      OpenAI-compatible base URL (the part before `/audio/transcriptions`).
+    required: false
+    default: 'https://nexroute.run/v1'
+  api-key:
+    description: API key. Pass it from secrets.
+    required: true
+  language:
+    description: >-
+      ISO-639-1 language of the audio (for example `en`). Optional; when empty
+      the endpoint detects it.
+    required: false
+    default: ''
+  prompt:
+    description: Optional context prompt that guides the transcription style.
+    required: false
+    default: ''
+  response-format:
+    description: 'One of: json, text, srt, vtt, verbose_json.'
+    required: false
+    default: 'json'
+  temperature:
+    description: Sampling temperature, a number from 0 to 1.
+    required: false
+    default: ''
+  output-dir:
+    description: Directory for the transcript files.
+    required: false
+    default: 'transcripts'
+  extra-headers:
+    description: Optional JSON object with extra request headers.
+    required: false
+    default: ''
+
+outputs:
+  transcript:
+    description: Path of the first transcript file.
+  transcripts:
+    description: JSON map of input file to transcript path.
+  text:
+    description: Text of the first transcript.
+
+runs:
+  using: 'node20'
+  main: 'index.js'
