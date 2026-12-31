@@ -101,6 +101,40 @@ collision gets a numeric suffix (`clip_2.json`). The step summary shows a
 table with the files, their duration, the billed seconds and the estimated
 cost.
 
+## Formats and timestamps (NexRoute)
+
+`response-format` is passed to the endpoint as it is. On NexRoute,
+`/v1/audio/transcriptions` accepts `json`, `verbose_json`, `text`, `srt` and
+`vtt`, and the subtitles are built from real timestamps, not from a plain text
+guess:
+
+| Format | What you get |
+| --- | --- |
+| `json` | `{"text": "..."}` only. |
+| `text` | The transcript as plain text. |
+| `verbose_json` | `text` plus `segments` and/or `words`, by model (see the table below). |
+| `srt` | Subtitles with `HH:MM:SS,MMM` marks, one cue per segment or per timed word. |
+| `vtt` | A `WEBVTT` header and `HH:MM:SS.mmm` marks. |
+
+Which timestamps `verbose_json` carries depends on the model:
+
+| Model | `segments` | `words` |
+| --- | --- | --- |
+| `whisper-large-v3-turbo` | Yes, with the language and the duration. | No: the field stays empty. |
+| `whisper`, `nova-3` | No. | Yes, when asked for; the duration is the end of the last word. |
+
+`srt` and `vtt` need timestamps: with `whisper` and `nova-3` ask for the words.
+The action sends no `timestamp_granularities[]` field, so for word-level
+timings with these two models call the endpoint directly and pass
+`timestamp_granularities[]=word`:
+
+```bash
+curl https://nexroute.run/v1/audio/transcriptions   -H "Authorization: Bearer $NEXROUTE_API_KEY"   -F file=@sample.mp3   -F model=whisper   -F response_format=verbose_json   -F "timestamp_granularities[]=word"
+```
+
+With `whisper-large-v3-turbo` no extra field is needed: its `verbose_json`,
+`srt` and `vtt` are cut by segments.
+
 ## Billing notes (NexRoute)
 
 - Audio is billed **per second** with a **6-second minimum per request**.
