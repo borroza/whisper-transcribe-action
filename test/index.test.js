@@ -124,7 +124,9 @@ test('glob: * and ** over a directory tree, sorted, files only', () => {
     assert.deepEqual(names('audio/*.mp3'), process.platform === 'win32' ? ['audio/a.MP3', 'audio/b.mp3'] : ['audio/b.mp3']);
     assert.deepEqual(names('audio/**/*.mp3'), process.platform === 'win32' ? ['audio/a.MP3', 'audio/b.mp3', 'audio/sub/c.mp3'] : ['audio/b.mp3', 'audio/sub/c.mp3']);
     assert.deepEqual(names('audio/*/*.mp3'), ['audio/sub/c.mp3']);
-    assert.deepEqual(names('audio/a.mp?'), ['audio/a.MP3']);
+    // `?` matches one character; the extension is case-sensitive where the file system is (Linux).
+  assert.deepEqual(names('audio/a.mp?'), process.platform === 'win32' ? ['audio/a.MP3'] : []);
+  assert.deepEqual(names('audio/a.MP?'), ['audio/a.MP3']);
     assert.deepEqual(names('audio/b.mp3'), ['audio/b.mp3']);
     assert.deepEqual(names('audio/*.flac'), []);
   } finally {
