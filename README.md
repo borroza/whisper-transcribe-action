@@ -115,12 +115,11 @@ cost.
   get exact durations; without it, WAV files are still measured from the header.
 - **The free tier does not cover transcription.** NexRoute has a permanent
   free tier, but only for chat and embeddings: `granite-4.0-h-micro` and
-  `bge-base-en-v1.5`, 10,000 tokens and 20 requests a day by e-mail sign-up,
-  30,000 tokens and 60 requests with a linked Telegram account. Transcription
-  models are paid from the balance.
-- Linking a Telegram account gives a **one-time $0.30 credit**, which covers
-  about **63 hours** of `whisper-large-v3-turbo`. So the first hours can be free
-  in practice, through that credit and not through the tier.
+  `bge-base-en-v1.5`, 100,000 tokens and 200 requests a day, by e-mail sign-up
+  alone. Transcription models are paid from the balance.
+- Linking a Telegram account is optional and gives a **one-time $0.30 credit**,
+  which covers about **63 hours** of `whisper-large-v3-turbo`. So the first
+  hours can be free in practice, through that credit and not through the tier.
 - Sign-up is by e-mail: no phone, no KYC, no card. Top-up starts from $2 in USDT.
 
 ## Limitations
